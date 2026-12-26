@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -13,6 +15,7 @@ import (
 	"github.com/go-routeros/routeros/v3"
 
 	"mikromon/internal/adguard"
+	"mikromon/internal/alert"
 	"mikromon/internal/dpi"
 	"mikromon/internal/geo"
 	"mikromon/internal/mikrotik"
@@ -149,6 +152,7 @@ type Collector struct {
 	lastEventAt  map[string]int64
 	autoBlocked  map[string]bool
 	enricher     *geo.Enricher
+	alerter      *alert.Notifier
 	mu           sync.RWMutex
 	snapshots    map[int64]*RouterSnapshot
 	workers      map[int64]*routerWorker
@@ -171,6 +175,7 @@ func New(st *store.Store) *Collector {
 	return &Collector{
 		store:        st,
 		enricher:     geo.New(st),
+		alerter:      alert.New(st),
 		snapshots:    make(map[int64]*RouterSnapshot),
 		workers:      make(map[int64]*routerWorker),
 		lastEventAt:  make(map[string]int64),
@@ -242,7 +247,11 @@ func (c *Collector) Run(ctx context.Context) {
 	go c.enricher.RunWorker(stopGeo)
 	go c.runLatencyProbe(ctx)
 
-	ticker := time.NewTicker(2 * time.Second)
+	pollSec := 2
+	if v, err := strconv.Atoi(os.Getenv("MIKROMON_POLL_SECONDS")); err == nil && v >= 1 && v <= 60 {
+		pollSec = v
+	}
+	ticker := time.NewTicker(time.Duration(pollSec) * time.Second)
 	pruneTicker := time.NewTicker(1 * time.Hour)
 	defer ticker.Stop()
 	defer pruneTicker.Stop()
@@ -583,6 +592,12 @@ func (c *Collector) pollWorker(w *routerWorker) {
 				})
 			}
 			_ = c.store.InsertSecurityEvents(evs)
+			parts := make([]string, 0, len(newDevs))
+			for _, nd := range newDevs {
+				parts = append(parts, fmt.Sprintf("%s (%s %s)", nd.MAC, nd.HostName, nd.LastIP))
+			}
+			c.alerter.Notify("new_device", "MikroMon: new device joined",
+				fmt.Sprintf("Router %s: %s", w.cfg.Name, strings.Join(parts, ", ")))
 		}
 		w.lastMetaAt = now
 	}
@@ -641,8 +656,14 @@ func (c *Collector) pollWorker(w *routerWorker) {
 	}
 
 	c.mu.Lock()
+	prevOnline := c.snapshots[w.cfg.ID] != nil && c.snapshots[w.cfg.ID].Online
+	hadPrev := c.snapshots[w.cfg.ID] != nil
 	c.snapshots[w.cfg.ID] = snap
 	c.mu.Unlock()
+	if hadPrev && !prevOnline {
+		c.alerter.Notify("router_online", "MikroMon: router back online",
+			fmt.Sprintf("Router %s (%s) is reachable again.", w.cfg.Name, w.cfg.Host))
+	}
 }
 
 func (c *Collector) recordDNSApps(w *routerWorker, dns map[string]string, nowUnix int64) {
@@ -756,7 +777,6 @@ func (c *Collector) syncAdGuard(w *routerWorker) {
 
 func (c *Collector) setOffline(routerID int64, errMsg string) {
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	prev := c.snapshots[routerID]
 	snap := &RouterSnapshot{
 		RouterID:  routerID,
@@ -764,10 +784,21 @@ func (c *Collector) setOffline(routerID int64, errMsg string) {
 		LastError: errMsg,
 		UpdatedAt: time.Now().Unix(),
 	}
+	wasOnline := prev != nil && prev.Online
 	if prev != nil {
 		snap.Interfaces = prev.Interfaces
 	}
 	c.snapshots[routerID] = snap
+	c.mu.Unlock()
+	if wasOnline {
+		name := fmt.Sprintf("router %d", routerID)
+		if cfg, err := c.store.GetRouter(routerID); err == nil {
+			name = fmt.Sprintf("%s (%s)", cfg.Name, cfg.Host)
+		}
+		c.alerter.Notify("router_offline", "MikroMon: router offline",
+			fmt.Sprintf("Router %s is unreachable: %s", name, errMsg))
+	}
+	return
 }
 
 func (c *Collector) processConnections(w *routerWorker, nowUnix int64, conns []mikrotik.RawConnection) ([]LiveConnection, []LiveIP, []ActiveAppSummary, []SecurityAlert) {
