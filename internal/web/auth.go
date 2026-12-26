@@ -13,6 +13,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -239,8 +240,39 @@ func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, user s
 	return nil
 }
 
+// sameOriginWrite reports whether a state-changing request is same-origin.
+// Browsers always send Origin on cross-origin writes; requests without
+// Origin/Referer (curl, scripts) are allowed through.
+func sameOriginWrite(r *http.Request) bool {
+	src := r.Header.Get("Origin")
+	if src == "" {
+		src = r.Header.Get("Referer")
+	}
+	if src == "" {
+		return true
+	}
+	u, err := url.Parse(src)
+	if err != nil || u.Host == "" {
+		return false
+	}
+	host := r.Host
+	if fh := r.Header.Get("X-Forwarded-Host"); fh != "" {
+		host = strings.Split(fh, ",")[0]
+	}
+	return strings.EqualFold(u.Host, strings.TrimSpace(host))
+}
+
 func (s *Server) authMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
+			if strings.HasPrefix(r.URL.Path, "/api/") && !sameOriginWrite(r) {
+				writeJSON(w, http.StatusForbidden, map[string]string{"error": "cross-origin request blocked"})
+				return
+			}
+			if r.Body != nil {
+				r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+			}
+		}
 		if !strings.HasPrefix(r.URL.Path, "/api/") ||
 			r.URL.Path == "/api/auth/status" ||
 			r.URL.Path == "/api/auth/login" ||

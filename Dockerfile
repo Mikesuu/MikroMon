@@ -1,9 +1,10 @@
 FROM golang:1.26-alpine AS builder
 ARG VERSION=dev
 WORKDIR /src
-COPY go.mod ./
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
-RUN go mod tidy && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.Version=${VERSION}" -o /mikromon .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.Version=${VERSION}" -o /mikromon .
 
 FROM alpine:3.21
 RUN apk add --no-cache ca-certificates tzdata

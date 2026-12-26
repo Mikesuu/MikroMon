@@ -974,6 +974,22 @@
             </div>
             <div id="updMsg" class="text-[11px] luci-txt2"></div>
           </div>
+
+          <div class="luci-card rounded-lg p-5 space-y-3 text-xs">
+            <div class="border-b luci-border pb-2">
+              <h2 class="text-sm font-semibold" data-i18n="alert_title">Webhook 告警推送</h2>
+            </div>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="chkAlert" type="checkbox" />
+              <span data-i18n="alert_enable">启用告警（路由器离线/恢复、新设备接入）</span>
+            </label>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="inpAlertUrl" data-i18n-ph="alert_url_ph" placeholder="Webhook URL (https://...)" class="luci-input rounded px-2.5 py-1.5 text-xs flex-1 min-w-[220px]" />
+              <button onclick="saveAlertCfg()" class="bg-[#0099cc] text-white px-3 py-1.5 rounded font-medium" data-i18n="btn_alert_save">保存</button>
+              <button onclick="testAlert()" class="luci-sub px-2.5 py-1.5 rounded hover:opacity-80" data-i18n="btn_alert_test">发送测试</button>
+            </div>
+            <div id="alertMsg" class="text-[11px] luci-txt2"></div>
+          </div>
         </div>
 
         <div class="luci-card rounded-lg p-5 space-y-3 text-xs">
@@ -1051,7 +1067,7 @@ const I18N = {
     torch_title: '实时 Torch 抓包', btn_snap: '抓取快照', btn_auto_on: '开启自动刷新', btn_auto_off: '停止自动刷新',
     th_src_ep: '源', th_dst_ep: '目标', ping_title: '路由器 Ping 诊断', logs_title: '路由器实时系统日志 (最近 500 条)', th_msg: '日志内容',
     db_title: 'DPI 应用特征库 & Geo/ASN 数据库状态', db_sig: '内置 DPI 特征', db_geo: '已缓存 Geo/ASN IP', db_audit: '域名审计记录', db_samples: '24h 原始采样',
-    btn_clear_geo: '清空 Geo/ASN 缓存重抓', upd_title: '在线升级', btn_check_upd: '检查更新', btn_apply_upd: '立即更新', upd_auto: '发现新版本自动下载并重启',
+    btn_clear_geo: '清空 Geo/ASN 缓存重抓', upd_title: '在线升级', btn_check_upd: '检查更新', btn_apply_upd: '立即更新', upd_auto: '发现新版本自动下载并重启', alert_title: 'Webhook 告警推送', alert_enable: '启用告警（路由器离线/恢复、新设备接入）', alert_url_ph: 'Webhook URL (https://...)', btn_alert_test: '发送测试', btn_alert_save: '保存', global_lat_note: '经代理链路，非直连',
     set_title: '路由器、主题、语言与数据源配置', set_theme: '外观主题', theme_dark: '黑夜', theme_light: '白天', set_lang: '界面语言',
     set_rname: '备注名称', set_rhost: '路由器 IP / 域名', set_rport: 'API 端口 (8728 / 8729)', set_ruser: 'RouterOS 用户名', set_rpass: 'RouterOS 密码',
     set_tls: '启用 API-SSL (8729)', set_skip_verify: '忽略自签名证书校验',
@@ -1101,7 +1117,7 @@ const I18N = {
     torch_title: 'Live Torch Capture', btn_snap: 'Capture', btn_auto_on: 'Auto Refresh', btn_auto_off: 'Stop Auto',
     th_src_ep: 'Source', th_dst_ep: 'Destination', ping_title: 'Router Ping Tool', logs_title: 'RouterOS System Logs (Last 500)', th_msg: 'Message',
     db_title: 'DPI Signatures & Geo/ASN Cache', db_sig: 'DPI Signatures', db_geo: 'Cached Geo IPs', db_audit: 'Audit Rows', db_samples: '24h Raw Samples',
-    btn_clear_geo: 'Clear Geo Cache', upd_title: 'OTA Update', btn_check_upd: 'Check', btn_apply_upd: 'Update Now', upd_auto: 'Auto-download & restart on new release',
+    btn_clear_geo: 'Clear Geo Cache', upd_title: 'OTA Update', btn_check_upd: 'Check', btn_apply_upd: 'Update Now', upd_auto: 'Auto-download & restart on new release', alert_title: 'Webhook Alerts', alert_enable: 'Enable alerts (router offline/online, new device)', alert_url_ph: 'Webhook URL (https://...)', btn_alert_test: 'Send Test', btn_alert_save: 'Save', global_lat_note: 'via proxy path, not direct',
     set_title: 'Router, Theme, Language & Data Sources', set_theme: 'Theme (8 Distinct Styles)', theme_dark: 'Dark', theme_light: 'Light', set_lang: 'Language',
     set_rname: 'Router Name', set_rhost: 'Router IP / Host', set_rport: 'API Port (8728 / 8729)', set_ruser: 'Username', set_rpass: 'Password',
     set_tls: 'Enable API-SSL (8729)', set_skip_verify: 'Skip TLS Cert Verify',
@@ -1819,7 +1835,7 @@ function switchTab(name) {
   if (name === 'logs') loadLogs();
   if (name === 'dbstatus') { loadDBStats(); loadCustomDPI(); }
   if (name === 'sys-api') loadRouters();
-  if (name === 'sys-admin') { loadUpdateStatus(); loadAuthStatusUI(); }
+  if (name === 'sys-admin') { loadUpdateStatus(); loadAuthStatusUI(); loadAlertCfg(); }
   if (name === 'interfaces' && selectedIface) loadIfaceDetailChart(selectedIface);
   setTimeout(() => [chartOverview, chartAppCat, chartUserTop8, chartIfaceDetail, chartIpDetail].forEach(c => c.resize()), 60);
 }
@@ -1960,7 +1976,7 @@ async function pollSnapshot() {
         const cls = v < 40 ? 'text-emerald-500' : (v < 120 ? 'text-amber-500' : 'text-rose-500');
         return `<span class="${esc(cls)}">${esc(Number(v).toFixed(1))}ms</span>`;
       };
-      latEl.innerHTML = `<div><span class="fi fi-cn rounded-[2px] mr-1"></span>${esc(t('cn_lbl'))}: ${fmtLat(snap.wan_latency_cn)}</div><div>🌐 ${esc(t('global_lbl'))}: ${fmtLat(snap.wan_latency_global)}</div>`;
+      latEl.innerHTML = `<div><span class="fi fi-cn rounded-[2px] mr-1"></span>${esc(t('cn_lbl'))}: ${fmtLat(snap.wan_latency_cn)}</div><div>🌐 ${esc(t('global_lbl'))}: ${fmtLat(snap.wan_latency_global)} <span class="luci-txt2">(${esc(t('global_lat_note'))})</span></div>`;
     }
     const _b = document.getElementById('navSecBadge'); if (_b) { const _n = (snap.security_alerts || []).length; _b.textContent = _n; _b.classList.toggle('hidden', _n === 0); }
 
@@ -2745,6 +2761,35 @@ async function applyUpdateNow() {
   setTimeout(() => location.reload(), 4000);
 }
 
+async function loadAlertCfg() {
+  try {
+    const d = await (await fetch('/api/alert/config')).json();
+    document.getElementById('chkAlert').checked = !!d.enabled;
+    if (document.activeElement !== document.getElementById('inpAlertUrl')) {
+      document.getElementById('inpAlertUrl').value = d.url || '';
+    }
+  } catch(e){}
+}
+async function saveAlertCfg() {
+  const res = await fetch('/api/alert/config', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      enabled: document.getElementById('chkAlert').checked,
+      url: document.getElementById('inpAlertUrl').value.trim()
+    })
+  });
+  const d = await res.json();
+  document.getElementById('alertMsg').textContent = d.error ? d.error : 'OK';
+}
+async function testAlert() {
+  document.getElementById('alertMsg').textContent = 'Sending...';
+  const res = await fetch('/api/alert/test', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ url: document.getElementById('inpAlertUrl').value.trim() })
+  });
+  const d = await res.json();
+  document.getElementById('alertMsg').textContent = d.ok ? 'OK' : (d.error || 'Failed');
+}
 function openSettings(tab='sys-admin') { switchTab(tab); }
 function closeSettings() {}
 function resetRouterForm() { document.getElementById('cfgId').value = ''; document.getElementById('cfgName').value = 'MikroTik'; document.getElementById('cfgHost').value = ''; document.getElementById('cfgPort').value = 8728; document.getElementById('cfgUser').value = 'admin'; document.getElementById('cfgPass').value = ''; document.getElementById('cfgTls').checked = false; document.getElementById('cfgSkipVerify').checked = true; document.getElementById('cfgAdgUrl').value = ''; document.getElementById('cfgAdgUser').value = ''; document.getElementById('cfgAdgPass').value = ''; }

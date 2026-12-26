@@ -32,7 +32,8 @@ type Enricher struct {
 	cache          map[string]store.ISPRecord
 	pending        map[string]bool
 	saveBuf        map[string]store.ISPRecord
-	failCooldown   map[string]int64
+	failCooldown   map[string]int64 // query failed: short retry
+	noDataUntil    map[string]int64 // authoritative miss: long negative cache
 	ipapiBlockedAt int64
 	client         *http.Client
 }
@@ -172,6 +173,7 @@ func New(st *store.Store) *Enricher {
 		pending:      make(map[string]bool),
 		saveBuf:      make(map[string]store.ISPRecord),
 		failCooldown: make(map[string]int64),
+		noDataUntil:  make(map[string]int64),
 		client:       &http.Client{Timeout: 6 * time.Second},
 	}
 	e.loadLocalIPDB()
@@ -297,6 +299,7 @@ func (e *Enricher) ClearMemory() {
 	e.mu.Lock()
 	e.cache = make(map[string]store.ISPRecord)
 	e.failCooldown = make(map[string]int64)
+	e.noDataUntil = make(map[string]int64)
 	e.ipapiBlockedAt = 0
 	e.mu.Unlock()
 }
@@ -424,6 +427,10 @@ func (e *Enricher) enqueue(ipStr string) {
 		e.mu.Unlock()
 		return
 	}
+	if until, miss := e.noDataUntil[ipStr]; miss && now < until {
+		e.mu.Unlock()
+		return
+	}
 	if len(e.pending) < 400 {
 		e.pending[ipStr] = true
 	}
@@ -507,6 +514,14 @@ func (e *Enricher) flushBatch() {
 	e.mu.RLock()
 	hasLocalDB := e.dbLoaded
 	e.mu.RUnlock()
+	if len(remaining) > 0 && hasLocalDB {
+		// Offline DB + online sources all missed: treat as no-data, not failure.
+		e.mu.Lock()
+		for _, ip := range remaining {
+			e.noDataUntil[ip] = time.Now().Unix() + 7*24*3600
+		}
+		e.mu.Unlock()
+	}
 	if len(remaining) > 0 && !hasLocalDB {
 		now := time.Now().Unix()
 		e.mu.RLock()
@@ -517,14 +532,14 @@ func (e *Enricher) flushBatch() {
 				e.mu.Lock()
 				e.ipapiBlockedAt = now
 				for _, ip := range remaining {
-					e.failCooldown[ip] = now + 600
+					e.failCooldown[ip] = now + 120
 				}
 				e.mu.Unlock()
 			}
 		} else {
 			e.mu.Lock()
 			for _, ip := range remaining {
-				e.failCooldown[ip] = now + 600
+				e.failCooldown[ip] = now + 120
 			}
 			e.mu.Unlock()
 		}
@@ -670,8 +685,8 @@ func (e *Enricher) fetchIPAPILang(batch []string, lang string) map[string]ipapiR
 
 func (e *Enricher) queryIPAPI(batch []string) bool {
 	enMap := e.fetchIPAPILang(batch, "en")
-	if len(enMap) == 0 {
-		return false
+	if enMap == nil {
+		return false // request failed: caller applies short cooldown
 	}
 	zhMap := e.fetchIPAPILang(batch, "zh-CN")
 
@@ -682,6 +697,7 @@ func (e *Enricher) queryIPAPI(batch []string) bool {
 		rEN, okEN := enMap[ip]
 		rZH, okZH := zhMap[ip]
 		if !okEN && !okZH {
+			e.noDataUntil[ip] = now + 7*24*3600 // API answered: no data for this IP
 			continue
 		}
 		locEN := ""
@@ -719,7 +735,7 @@ func (e *Enricher) queryIPAPI(batch []string) bool {
 	if err := e.store.SaveISPCache(toSave); err != nil {
 		log.Printf("geo save sqlite err: %v", err)
 	}
-	return len(toSave) > 0
+	return true // request succeeded even if every IP was a no-data miss
 }
 
 func firstNonEmpty(vals ...string) string {

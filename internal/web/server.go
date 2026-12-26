@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-routeros/routeros/v3"
 
+	"mikromon/internal/alert"
 	"mikromon/internal/collector"
 	"mikromon/internal/dpi"
 	"mikromon/internal/icons"
@@ -99,6 +100,8 @@ func (s *Server) ListenAndServe(ctx context.Context, addr string) error {
 	mux.HandleFunc("/api/security/config", s.handleSecurityConfig)
 	mux.HandleFunc("/api/dpi/rules", s.handleDPIRules)
 	mux.HandleFunc("/api/tools/flush-dns", s.handleFlushDNS)
+	mux.HandleFunc("/api/alert/config", s.handleAlertConfig)
+	mux.HandleFunc("/api/alert/test", s.handleAlertTest)
 
 	sub, _ := fs.Sub(staticFS, "static")
 	fileSrv := http.FileServer(http.FS(sub))
@@ -1045,4 +1048,50 @@ func (s *Server) handleGeoConfig(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{
 		"ip138_token": s.store.GetSetting("geo_ip138_token"),
 	})
+}
+
+func (s *Server) handleAlertConfig(w http.ResponseWriter, r *http.Request) {
+	n := alert.New(s.store)
+	switch r.Method {
+	case http.MethodGet:
+		enabled, url := n.Config()
+		writeJSON(w, 200, map[string]any{"enabled": enabled, "url": url})
+	case http.MethodPost:
+		var req struct {
+			Enabled bool   `json:"enabled"`
+			URL     string `json:"url"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		req.URL = strings.TrimSpace(req.URL)
+		if req.URL != "" && !strings.HasPrefix(req.URL, "http://") && !strings.HasPrefix(req.URL, "https://") {
+			writeJSON(w, 400, map[string]string{"error": "webhook URL must start with http:// or https://"})
+			return
+		}
+		if err := n.SaveConfig(req.Enabled, req.URL); err != nil {
+			writeJSON(w, 500, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"enabled": req.Enabled, "url": req.URL})
+	default:
+		w.WriteHeader(405)
+	}
+}
+
+func (s *Server) handleAlertTest(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(405)
+		return
+	}
+	var req struct {
+		URL string `json:"url"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&req)
+	if err := alert.New(s.store).SendTest(req.URL); err != nil {
+		writeJSON(w, 200, map[string]any{"ok": false, "error": err.Error()})
+		return
+	}
+	writeJSON(w, 200, map[string]any{"ok": true})
 }
