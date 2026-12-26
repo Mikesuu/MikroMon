@@ -81,6 +81,8 @@ jobs:
           ./scripts/build-deb.sh arm64 "${VER}"
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X main.Version=${VER}" -o dist/mikromon-linux-amd64 .
           CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w -X main.Version=${VER}" -o dist/mikromon-linux-arm64 .
+          (cd dist && sha256sum mikromon-linux-amd64 > mikromon-linux-amd64.sha256)
+          (cd dist && sha256sum mikromon-linux-arm64 > mikromon-linux-arm64.sha256)
 
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
