@@ -168,6 +168,9 @@ func New(dbPath string) (*Store, error) {
 	if err := s.migrate(); err != nil {
 		return nil, err
 	}
+	if err := s.ensureAuthSecret(); err != nil {
+		return nil, err
+	}
 	return s, nil
 }
 
@@ -426,6 +429,14 @@ func (s *Store) ListRouters() ([]RouterConfig, error) {
 		r.UseTLS = tlsInt == 1
 		r.TLSSkipVerify = skipInt == 1
 		r.Enabled = enInt == 1
+		// Decrypt stored credentials; legacy plaintext passes through and
+		// is encrypted on the next SaveRouter.
+		if r.Password, err = s.decryptSecret(r.Password); err != nil {
+			return nil, err
+		}
+		if r.AdgPass, err = s.decryptSecret(r.AdgPass); err != nil {
+			return nil, err
+		}
 		list = append(list, r)
 	}
 	return list, nil
@@ -472,12 +483,28 @@ func (s *Store) SaveRouter(cfg RouterConfig) (int64, error) {
 				cfg.AdgPass = old.AdgPass
 			}
 		}
+		encPass, err := s.encryptSecret(cfg.Password)
+		if err != nil {
+			return 0, err
+		}
+		encAdgPass, err := s.encryptSecret(cfg.AdgPass)
+		if err != nil {
+			return 0, err
+		}
 		_, err = s.db.Exec(`UPDATE routers SET name=?, host=?, port=?, username=?, password=?, use_tls=?, tls_skip_verify=?, enabled=?, adg_url=?, adg_user=?, adg_pass=? WHERE id=?`,
-			cfg.Name, cfg.Host, cfg.Port, cfg.Username, cfg.Password, useTLS, skip, en, cfg.AdgURL, cfg.AdgUser, cfg.AdgPass, cfg.ID)
+			cfg.Name, cfg.Host, cfg.Port, cfg.Username, encPass, useTLS, skip, en, cfg.AdgURL, cfg.AdgUser, encAdgPass, cfg.ID)
 		return cfg.ID, err
 	}
+	encPass, err := s.encryptSecret(cfg.Password)
+	if err != nil {
+		return 0, err
+	}
+	encAdgPass, err := s.encryptSecret(cfg.AdgPass)
+	if err != nil {
+		return 0, err
+	}
 	res, err := s.db.Exec(`INSERT INTO routers (name, host, port, username, password, use_tls, tls_skip_verify, enabled, adg_url, adg_user, adg_pass, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-		cfg.Name, cfg.Host, cfg.Port, cfg.Username, cfg.Password, useTLS, skip, en, cfg.AdgURL, cfg.AdgUser, cfg.AdgPass, time.Now().Unix())
+		cfg.Name, cfg.Host, cfg.Port, cfg.Username, encPass, useTLS, skip, en, cfg.AdgURL, cfg.AdgUser, encAdgPass, time.Now().Unix())
 	if err != nil {
 		return 0, err
 	}
