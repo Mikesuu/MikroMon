@@ -3,6 +3,8 @@ package updater
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -228,30 +230,35 @@ func (m *Manager) Apply(ctx context.Context) error {
 	}
 	urls = append(urls, dlURL)
 
+	// The binary is only accepted together with a matching "<asset>.sha256"
+	// file from the same source. A release without the checksum file (older
+	// releases) is refused outright rather than installed unverified.
 	var data []byte
 	var lastErr error
 	dlClient := &http.Client{Timeout: 3 * time.Minute}
 	for _, tryURL := range urls {
-		req, err := http.NewRequestWithContext(ctx, "GET", tryURL, nil)
+		b, err := downloadBytes(ctx, dlClient, tryURL, 80*1024*1024)
 		if err != nil {
 			lastErr = err
 			continue
 		}
-		req.Header.Set("User-Agent", "Mozilla/5.0")
-		resp, err := dlClient.Do(req)
-		if err != nil {
-			lastErr = err
-			continue
-		}
-		if resp.StatusCode != 200 {
-			resp.Body.Close()
-			lastErr = fmt.Errorf("download status %d from %s", resp.StatusCode, tryURL)
-			continue
-		}
-		b, err := io.ReadAll(io.LimitReader(resp.Body, 80*1024*1024))
-		resp.Body.Close()
-		if err != nil || len(b) < 1500000 || !bytes.HasPrefix(b, []byte{0x7f, 'E', 'L', 'F'}) {
+		if len(b) < 1500000 || !bytes.HasPrefix(b, []byte{0x7f, 'E', 'L', 'F'}) {
 			lastErr = fmt.Errorf("invalid binary (size=%d) from %s", len(b), tryURL)
+			continue
+		}
+		sumBody, err := downloadBytes(ctx, dlClient, tryURL+".sha256", 4096)
+		if err != nil {
+			lastErr = fmt.Errorf("checksum file unavailable for %s (%v): refusing unverified update; the release must include a .sha256 asset", tryURL, err)
+			continue
+		}
+		expected, err := parseSHA256File(sumBody)
+		if err != nil {
+			lastErr = fmt.Errorf("invalid checksum file for %s: %v", tryURL, err)
+			continue
+		}
+		actual := sha256.Sum256(b)
+		if hex.EncodeToString(actual[:]) != expected {
+			lastErr = fmt.Errorf("sha256 mismatch for %s: expected %s, got %s; refusing update", tryURL, expected, hex.EncodeToString(actual[:]))
 			continue
 		}
 		data = b
@@ -296,6 +303,41 @@ func (m *Manager) Apply(ctx context.Context) error {
 		}
 	}()
 	return nil
+}
+
+// downloadBytes GETs url and returns the body, capped at limit bytes.
+func downloadBytes(ctx context.Context, client *http.Client, url string, limit int64) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "Mozilla/5.0")
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return nil, fmt.Errorf("download status %d from %s", resp.StatusCode, url)
+	}
+	return io.ReadAll(io.LimitReader(resp.Body, limit))
+}
+
+// parseSHA256File extracts the hex digest from a .sha256 file. Accepts both
+// a bare digest and the sha256sum format "<digest>  <filename>".
+func parseSHA256File(body []byte) (string, error) {
+	fields := strings.Fields(string(body))
+	if len(fields) == 0 {
+		return "", fmt.Errorf("empty checksum file")
+	}
+	digest := strings.ToLower(fields[0])
+	if len(digest) != 64 {
+		return "", fmt.Errorf("digest has length %d, want 64", len(digest))
+	}
+	if _, err := hex.DecodeString(digest); err != nil {
+		return "", fmt.Errorf("digest is not hex: %v", err)
+	}
+	return digest, nil
 }
 
 func (m *Manager) finishErr(err error) {

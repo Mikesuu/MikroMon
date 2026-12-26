@@ -2,6 +2,7 @@ package web
 
 import (
 	"crypto/hmac"
+	"crypto/pbkdf2"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -9,20 +10,35 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log"
+	"net"
 	"net/http"
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
 const sessionCookieName = "mikromon_session"
 
+const (
+	// pbkdf2Iterations follows the OWASP recommendation for
+	// PBKDF2-HMAC-SHA256 (>= 210000).
+	pbkdf2Iterations = 210000
+	minPasswordLen   = 8
+)
+
 func (s *Server) ensureAuthSeed() {
+	// The store layer normally creates auth_secret at startup; this is a
+	// safety net. If it still cannot be created, session signing will fail
+	// loudly instead of falling back to a known secret.
 	if s.store.GetSetting("auth_secret") == "" {
 		b := make([]byte, 32)
-		if _, err := rand.Read(b); err == nil {
-			_ = s.store.SetSetting("auth_secret", hex.EncodeToString(b))
+		if _, err := rand.Read(b); err != nil {
+			log.Printf("auth: generate auth_secret failed: %v", err)
+		} else if err := s.store.SetSetting("auth_secret", hex.EncodeToString(b)); err != nil {
+			log.Printf("auth: persist auth_secret failed: %v", err)
 		}
 	}
 	envPass := os.Getenv("MIKROMON_ADMIN_PASS")
@@ -35,7 +51,25 @@ func (s *Server) ensureAuthSeed() {
 	}
 }
 
+// hashPassword returns a PBKDF2-HMAC-SHA256 hash in the format
+// pbkdf2-sha256$<iterations>$<saltHex>$<hashHex>.
 func hashPassword(saltHex, pass string) string {
+	salt, err := hex.DecodeString(saltHex)
+	if err != nil {
+		salt = []byte(saltHex)
+	}
+	key, err := pbkdf2.Key(sha256.New, pass, salt, pbkdf2Iterations, 32)
+	if err != nil {
+		// pbkdf2.Key only errors on invalid parameters, which are constants here.
+		log.Printf("auth: pbkdf2 failed: %v", err)
+		return ""
+	}
+	return fmt.Sprintf("pbkdf2-sha256$%d$%s$%s", pbkdf2Iterations, saltHex, hex.EncodeToString(key))
+}
+
+// legacyHashPassword is the pre-hardening format: saltHex$hex(sha256^10001).
+// Kept only to verify old hashes so they can be upgraded on next login.
+func legacyHashPassword(saltHex, pass string) string {
 	h := sha256.Sum256([]byte(saltHex + ":" + pass))
 	for i := 0; i < 10000; i++ {
 		h = sha256.Sum256(h[:])
@@ -44,12 +78,50 @@ func hashPassword(saltHex, pass string) string {
 }
 
 func verifyPassword(stored, pass string) bool {
+	if strings.HasPrefix(stored, "pbkdf2-sha256$") {
+		parts := strings.Split(stored, "$")
+		if len(parts) != 4 {
+			return false
+		}
+		iter, err := strconv.Atoi(parts[1])
+		if err != nil || iter <= 0 {
+			return false
+		}
+		salt, err := hex.DecodeString(parts[2])
+		if err != nil {
+			return false
+		}
+		expected, err := hex.DecodeString(parts[3])
+		if err != nil || len(expected) == 0 {
+			return false
+		}
+		key, err := pbkdf2.Key(sha256.New, pass, salt, iter, len(expected))
+		if err != nil {
+			return false
+		}
+		return subtle.ConstantTimeCompare(key, expected) == 1
+	}
+	// Legacy format.
 	parts := strings.SplitN(stored, "$", 2)
 	if len(parts) != 2 || parts[0] == "" {
 		return false
 	}
-	expected := hashPassword(parts[0], pass)
+	expected := legacyHashPassword(parts[0], pass)
 	return subtle.ConstantTimeCompare([]byte(expected), []byte(stored)) == 1
+}
+
+// passwordHashNeedsUpgrade reports whether a stored hash uses the legacy
+// format or fewer PBKDF2 iterations than currently required.
+func passwordHashNeedsUpgrade(stored string) bool {
+	if !strings.HasPrefix(stored, "pbkdf2-sha256$") {
+		return stored != ""
+	}
+	parts := strings.Split(stored, "$")
+	if len(parts) != 4 {
+		return true
+	}
+	iter, err := strconv.Atoi(parts[1])
+	return err != nil || iter < pbkdf2Iterations
 }
 
 func (s *Server) saveAdminCredentials(user, pass string) error {
@@ -68,20 +140,26 @@ func (s *Server) saveAdminCredentials(user, pass string) error {
 	return s.store.SetSetting("auth_pass_hash", h)
 }
 
-func (s *Server) authSecretBytes() []byte {
+// authSecretBytes returns the session signing secret. There is deliberately
+// no hardcoded fallback: without a persisted secret, signing must fail.
+func (s *Server) authSecretBytes() ([]byte, error) {
 	sec := s.store.GetSetting("auth_secret")
 	if sec == "" {
-		sec = "mikromon-fallback-secret"
+		return nil, fmt.Errorf("auth_secret is not initialized")
 	}
-	return []byte(sec)
+	return []byte(sec), nil
 }
 
-func (s *Server) signSessionToken(user string, exp int64) string {
+func (s *Server) signSessionToken(user string, exp int64) (string, error) {
+	secret, err := s.authSecretBytes()
+	if err != nil {
+		return "", err
+	}
 	payload := base64.RawURLEncoding.EncodeToString([]byte(fmt.Sprintf("%s|%d", user, exp)))
-	mac := hmac.New(sha256.New, s.authSecretBytes())
+	mac := hmac.New(sha256.New, secret)
 	mac.Write([]byte(payload))
 	sig := base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
-	return payload + "." + sig
+	return payload + "." + sig, nil
 }
 
 func (s *Server) verifySessionToken(tok string) (string, bool) {
@@ -89,7 +167,11 @@ func (s *Server) verifySessionToken(tok string) (string, bool) {
 	if len(parts) != 2 {
 		return "", false
 	}
-	mac := hmac.New(sha256.New, s.authSecretBytes())
+	secret, err := s.authSecretBytes()
+	if err != nil {
+		return "", false
+	}
+	mac := hmac.New(sha256.New, secret)
 	mac.Write([]byte(parts[0]))
 	expectedSig := mac.Sum(nil)
 	gotSig, err := base64.RawURLEncoding.DecodeString(parts[1])
@@ -122,20 +204,39 @@ func (s *Server) currentAuthUser(r *http.Request) (string, bool) {
 	return s.verifySessionToken(c.Value)
 }
 
-func (s *Server) setSessionCookie(w http.ResponseWriter, user string, remember bool) {
+// requestIsHTTPS reports whether the request arrived over HTTPS, either
+// directly or via a reverse proxy that sets X-Forwarded-Proto.
+func requestIsHTTPS(r *http.Request) bool {
+	if r.TLS != nil {
+		return true
+	}
+	proto := r.Header.Get("X-Forwarded-Proto")
+	if idx := strings.IndexByte(proto, ','); idx >= 0 {
+		proto = proto[:idx]
+	}
+	return strings.EqualFold(strings.TrimSpace(proto), "https")
+}
+
+func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, user string, remember bool) error {
 	ttl := 24 * time.Hour
 	if remember {
 		ttl = 7 * 24 * time.Hour
 	}
 	exp := time.Now().Add(ttl).Unix()
+	token, err := s.signSessionToken(user, exp)
+	if err != nil {
+		return err
+	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     sessionCookieName,
-		Value:    s.signSessionToken(user, exp),
+		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   requestIsHTTPS(r),
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   int(ttl.Seconds()),
 	})
+	return nil
 }
 
 func (s *Server) authMiddleware(next http.Handler) http.Handler {
@@ -193,8 +294,8 @@ func (s *Server) handleAuthSetup(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": err.Error()})
 		return
 	}
-	if len(req.Password) < 4 {
-		writeJSON(w, 400, map[string]string{"error": "password must be at least 4 characters"})
+	if len(req.Password) < minPasswordLen {
+		writeJSON(w, 400, map[string]string{"error": "password must be at least 8 characters"})
 		return
 	}
 	user := strings.TrimSpace(req.Username)
@@ -205,8 +306,98 @@ func (s *Server) handleAuthSetup(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 500, map[string]string{"error": err.Error()})
 		return
 	}
-	s.setSessionCookie(w, user, true)
+	if err := s.setSessionCookie(w, r, user, true); err != nil {
+		writeJSON(w, 500, map[string]string{"error": err.Error()})
+		return
+	}
 	writeJSON(w, 200, map[string]any{"ok": true, "username": user})
+}
+
+// --- Login rate limiting (per client IP, in-memory) ---
+
+const (
+	loginMaxFailures = 10
+	loginWindow      = 5 * time.Minute
+	loginBlockFor    = 5 * time.Minute
+)
+
+type loginAttempt struct {
+	failures     []time.Time
+	blockedUntil time.Time
+}
+
+var (
+	loginMu       sync.Mutex
+	loginAttempts = map[string]*loginAttempt{}
+)
+
+// clientIP returns the best-effort client IP. Behind a reverse proxy the
+// first X-Forwarded-For entry is the real client; direct deployments fall
+// back to RemoteAddr.
+func clientIP(r *http.Request) string {
+	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+		first := strings.TrimSpace(strings.Split(xff, ",")[0])
+		if first != "" {
+			return first
+		}
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
+// loginBlocked reports whether ip is currently locked out, and for how long.
+func loginBlocked(ip string) (time.Duration, bool) {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	a := loginAttempts[ip]
+	if a == nil {
+		return 0, false
+	}
+	if remain := time.Until(a.blockedUntil); remain > 0 {
+		return remain, true
+	}
+	return 0, false
+}
+
+func recordLoginFailure(ip string) {
+	now := time.Now()
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	a := loginAttempts[ip]
+	if a == nil {
+		a = &loginAttempt{}
+		loginAttempts[ip] = a
+	}
+	// Drop failures outside the window.
+	cutoff := now.Add(-loginWindow)
+	kept := a.failures[:0]
+	for _, t := range a.failures {
+		if t.After(cutoff) {
+			kept = append(kept, t)
+		}
+	}
+	a.failures = append(kept, now)
+	if len(a.failures) >= loginMaxFailures {
+		a.blockedUntil = now.Add(loginBlockFor)
+		a.failures = nil
+	}
+	// Opportunistic cleanup so the map cannot grow unboundedly.
+	if len(loginAttempts) > 4096 {
+		for k, v := range loginAttempts {
+			if now.After(v.blockedUntil) && len(v.failures) == 0 {
+				delete(loginAttempts, k)
+			}
+		}
+	}
+}
+
+func recordLoginSuccess(ip string) {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	delete(loginAttempts, ip)
 }
 
 func (s *Server) handleAuthLogin(w http.ResponseWriter, r *http.Request) {
@@ -232,11 +423,28 @@ func (s *Server) handleAuthLogin(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": "setup required"})
 		return
 	}
+	ip := clientIP(r)
+	if remain, blocked := loginBlocked(ip); blocked {
+		w.Header().Set("Retry-After", strconv.Itoa(int(remain.Seconds())+1))
+		writeJSON(w, 429, map[string]string{"error": "too many failed login attempts, try again later"})
+		return
+	}
 	if strings.TrimSpace(req.Username) != storedUser || !verifyPassword(storedHash, req.Password) {
+		recordLoginFailure(ip)
 		writeJSON(w, 401, map[string]string{"error": "invalid username or password"})
 		return
 	}
-	s.setSessionCookie(w, storedUser, req.Remember)
+	recordLoginSuccess(ip)
+	// Transparently upgrade legacy / low-iteration hashes to PBKDF2.
+	if passwordHashNeedsUpgrade(storedHash) {
+		if err := s.saveAdminCredentials(storedUser, req.Password); err != nil {
+			log.Printf("auth: upgrade password hash failed: %v", err)
+		}
+	}
+	if err := s.setSessionCookie(w, r, storedUser, req.Remember); err != nil {
+		writeJSON(w, 500, map[string]string{"error": err.Error()})
+		return
+	}
 	writeJSON(w, 200, map[string]any{"ok": true, "username": storedUser})
 }
 
@@ -246,6 +454,7 @@ func (s *Server) handleAuthLogout(w http.ResponseWriter, r *http.Request) {
 		Value:    "",
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   requestIsHTTPS(r),
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   -1,
 	})
@@ -271,8 +480,8 @@ func (s *Server) handleAuthPassword(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": "current password incorrect"})
 		return
 	}
-	if len(req.NewPassword) < 4 {
-		writeJSON(w, 400, map[string]string{"error": "new password must be at least 4 characters"})
+	if len(req.NewPassword) < minPasswordLen {
+		writeJSON(w, 400, map[string]string{"error": "new password must be at least 8 characters"})
 		return
 	}
 	user := strings.TrimSpace(req.NewUsername)
@@ -286,6 +495,9 @@ func (s *Server) handleAuthPassword(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 500, map[string]string{"error": err.Error()})
 		return
 	}
-	s.setSessionCookie(w, user, true)
+	if err := s.setSessionCookie(w, r, user, true); err != nil {
+		writeJSON(w, 500, map[string]string{"error": err.Error()})
+		return
+	}
 	writeJSON(w, 200, map[string]any{"ok": true, "username": user})
 }
