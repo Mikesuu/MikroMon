@@ -144,7 +144,6 @@ func (m *Manager) Check(ctx context.Context) Status {
 	return out
 }
 
-// 优先通过 GitHub releases/latest 重定向获取最新 Tag（无限流、永不 403）
 func (m *Manager) checkViaRedirect(ctx context.Context) (string, error) {
 	noRedir := &http.Client{
 		Timeout: 12 * time.Second,
@@ -230,9 +229,6 @@ func (m *Manager) Apply(ctx context.Context) error {
 	}
 	urls = append(urls, dlURL)
 
-	// The binary is only accepted together with a matching "<asset>.sha256"
-	// file from the same source. A release without the checksum file (older
-	// releases) is refused outright rather than installed unverified.
 	var data []byte
 	var lastErr error
 	dlClient := &http.Client{Timeout: 3 * time.Minute}
@@ -305,7 +301,6 @@ func (m *Manager) Apply(ctx context.Context) error {
 	return nil
 }
 
-// downloadBytes GETs url and returns the body, capped at limit bytes.
 func downloadBytes(ctx context.Context, client *http.Client, url string, limit int64) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
@@ -323,8 +318,6 @@ func downloadBytes(ctx context.Context, client *http.Client, url string, limit i
 	return io.ReadAll(io.LimitReader(resp.Body, limit))
 }
 
-// parseSHA256File extracts the hex digest from a .sha256 file. Accepts both
-// a bare digest and the sha256sum format "<digest>  <filename>".
 func parseSHA256File(body []byte) (string, error) {
 	fields := strings.Fields(string(body))
 	if len(fields) == 0 {

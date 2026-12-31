@@ -24,16 +24,11 @@ import (
 const sessionCookieName = "mikromon_session"
 
 const (
-	// pbkdf2Iterations follows the OWASP recommendation for
-	// PBKDF2-HMAC-SHA256 (>= 210000).
 	pbkdf2Iterations = 210000
 	minPasswordLen   = 8
 )
 
 func (s *Server) ensureAuthSeed() {
-	// The store layer normally creates auth_secret at startup; this is a
-	// safety net. If it still cannot be created, session signing will fail
-	// loudly instead of falling back to a known secret.
 	if s.store.GetSetting("auth_secret") == "" {
 		b := make([]byte, 32)
 		if _, err := rand.Read(b); err != nil {
@@ -52,8 +47,6 @@ func (s *Server) ensureAuthSeed() {
 	}
 }
 
-// hashPassword returns a PBKDF2-HMAC-SHA256 hash in the format
-// pbkdf2-sha256$<iterations>$<saltHex>$<hashHex>.
 func hashPassword(saltHex, pass string) string {
 	salt, err := hex.DecodeString(saltHex)
 	if err != nil {
@@ -61,15 +54,12 @@ func hashPassword(saltHex, pass string) string {
 	}
 	key, err := pbkdf2.Key(sha256.New, pass, salt, pbkdf2Iterations, 32)
 	if err != nil {
-		// pbkdf2.Key only errors on invalid parameters, which are constants here.
 		log.Printf("auth: pbkdf2 failed: %v", err)
 		return ""
 	}
 	return fmt.Sprintf("pbkdf2-sha256$%d$%s$%s", pbkdf2Iterations, saltHex, hex.EncodeToString(key))
 }
 
-// legacyHashPassword is the pre-hardening format: saltHex$hex(sha256^10001).
-// Kept only to verify old hashes so they can be upgraded on next login.
 func legacyHashPassword(saltHex, pass string) string {
 	h := sha256.Sum256([]byte(saltHex + ":" + pass))
 	for i := 0; i < 10000; i++ {
@@ -102,7 +92,6 @@ func verifyPassword(stored, pass string) bool {
 		}
 		return subtle.ConstantTimeCompare(key, expected) == 1
 	}
-	// Legacy format.
 	parts := strings.SplitN(stored, "$", 2)
 	if len(parts) != 2 || parts[0] == "" {
 		return false
@@ -111,8 +100,6 @@ func verifyPassword(stored, pass string) bool {
 	return subtle.ConstantTimeCompare([]byte(expected), []byte(stored)) == 1
 }
 
-// passwordHashNeedsUpgrade reports whether a stored hash uses the legacy
-// format or fewer PBKDF2 iterations than currently required.
 func passwordHashNeedsUpgrade(stored string) bool {
 	if !strings.HasPrefix(stored, "pbkdf2-sha256$") {
 		return stored != ""
@@ -141,8 +128,6 @@ func (s *Server) saveAdminCredentials(user, pass string) error {
 	return s.store.SetSetting("auth_pass_hash", h)
 }
 
-// authSecretBytes returns the session signing secret. There is deliberately
-// no hardcoded fallback: without a persisted secret, signing must fail.
 func (s *Server) authSecretBytes() ([]byte, error) {
 	sec := s.store.GetSetting("auth_secret")
 	if sec == "" {
@@ -205,8 +190,6 @@ func (s *Server) currentAuthUser(r *http.Request) (string, bool) {
 	return s.verifySessionToken(c.Value)
 }
 
-// requestIsHTTPS reports whether the request arrived over HTTPS, either
-// directly or via a reverse proxy that sets X-Forwarded-Proto.
 func requestIsHTTPS(r *http.Request) bool {
 	if r.TLS != nil {
 		return true
@@ -240,9 +223,6 @@ func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, user s
 	return nil
 }
 
-// sameOriginWrite reports whether a state-changing request is same-origin.
-// Browsers always send Origin on cross-origin writes; requests without
-// Origin/Referer (curl, scripts) are allowed through.
 func sameOriginWrite(r *http.Request) bool {
 	src := r.Header.Get("Origin")
 	if src == "" {
@@ -345,8 +325,6 @@ func (s *Server) handleAuthSetup(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"ok": true, "username": user})
 }
 
-// --- Login rate limiting (per client IP, in-memory) ---
-
 const (
 	loginMaxFailures = 10
 	loginWindow      = 5 * time.Minute
@@ -363,9 +341,6 @@ var (
 	loginAttempts = map[string]*loginAttempt{}
 )
 
-// clientIP returns the best-effort client IP. Behind a reverse proxy the
-// first X-Forwarded-For entry is the real client; direct deployments fall
-// back to RemoteAddr.
 func clientIP(r *http.Request) string {
 	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
 		first := strings.TrimSpace(strings.Split(xff, ",")[0])
@@ -380,7 +355,6 @@ func clientIP(r *http.Request) string {
 	return host
 }
 
-// loginBlocked reports whether ip is currently locked out, and for how long.
 func loginBlocked(ip string) (time.Duration, bool) {
 	loginMu.Lock()
 	defer loginMu.Unlock()
@@ -403,7 +377,6 @@ func recordLoginFailure(ip string) {
 		a = &loginAttempt{}
 		loginAttempts[ip] = a
 	}
-	// Drop failures outside the window.
 	cutoff := now.Add(-loginWindow)
 	kept := a.failures[:0]
 	for _, t := range a.failures {
@@ -416,7 +389,6 @@ func recordLoginFailure(ip string) {
 		a.blockedUntil = now.Add(loginBlockFor)
 		a.failures = nil
 	}
-	// Opportunistic cleanup so the map cannot grow unboundedly.
 	if len(loginAttempts) > 4096 {
 		for k, v := range loginAttempts {
 			if now.After(v.blockedUntil) && len(v.failures) == 0 {
@@ -467,7 +439,6 @@ func (s *Server) handleAuthLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	recordLoginSuccess(ip)
-	// Transparently upgrade legacy / low-iteration hashes to PBKDF2.
 	if passwordHashNeedsUpgrade(storedHash) {
 		if err := s.saveAdminCredentials(storedUser, req.Password); err != nil {
 			log.Printf("auth: upgrade password hash failed: %v", err)

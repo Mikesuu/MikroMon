@@ -429,8 +429,6 @@ func (s *Store) ListRouters() ([]RouterConfig, error) {
 		r.UseTLS = tlsInt == 1
 		r.TLSSkipVerify = skipInt == 1
 		r.Enabled = enInt == 1
-		// Decrypt stored credentials; legacy plaintext passes through and
-		// is encrypted on the next SaveRouter.
 		if r.Password, err = s.decryptSecret(r.Password); err != nil {
 			return nil, err
 		}

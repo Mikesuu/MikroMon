@@ -990,7 +990,6 @@ func (c *Collector) processConnections(w *routerWorker, nowUnix int64, conns []m
 		}
 	}
 
-	// 合并近 15 分钟通过 DNS/ADG/DPI 识别到的真实活跃 APP
 	for k, hist := range w.recentAppHits {
 		if nowUnix-hist.LastSeen > 900 {
 			delete(w.recentAppHits, k)
@@ -1066,7 +1065,6 @@ func (c *Collector) processConnections(w *routerWorker, nowUnix int64, conns []m
 		}
 		return (liveConns[i].RxBytes + liveConns[i].TxBytes) > (liveConns[j].RxBytes + liveConns[j].TxBytes)
 	})
-	// 写入 14 天去重连接访问历史 (同一五元组+域名每 5 分钟最多刷新一次)
 	if w.lastHistWrite == nil {
 		w.lastHistWrite = make(map[string]int64)
 	}
@@ -1107,7 +1105,6 @@ func (c *Collector) processConnections(w *routerWorker, nowUnix int64, conns []m
 		liveConns = liveConns[:500]
 	}
 
-	// === 安全态势与异常连接检测 (支持威胁域名、高危端口、Geo 关注列表、持久化事件与自动封禁) ===
 	var secAlerts []SecurityAlert
 	var secEventsToSave []store.SecurityEventRecord
 	autoBlock := c.store.GetSetting("sec_auto_block") == "true"

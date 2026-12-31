@@ -26,7 +26,6 @@
       --card-radius: 0.5rem; --card-shadow: 0 1px 2px rgba(15,23,42,0.04); --card-border: 1px solid var(--border);
       --card-left: 1px solid var(--border); --font-main: ui-sans-serif, system-ui, sans-serif;
     }
-    /* 卡通1: Candy 马卡龙泡泡 (大圆角 + 波点粉蓝底 + 柔粉阴影) */
     html[data-theme="candy"] {
       --bg-body: radial-gradient(#f9a8d4 1.2px, transparent 1.2px) 0 0/22px 22px, linear-gradient(135deg, #fff1f5 0%, #eff6ff 100%);
       --bg-sidebar: #ffffff; --bg-header: #fff5f8;
@@ -38,7 +37,6 @@
       --card-border: 2px solid #fbcfe8; --card-left: 2px solid #fbcfe8;
       --font-main: "Comic Sans MS", "PingFang SC", "Microsoft YaHei", rounded, sans-serif;
     }
-    /* 卡通2: Pixel 像素街机 (硬朗直角 + 等宽像素风字体 + 2px 霓虹框 + 4px 像素投影) */
     html[data-theme="pixel"] {
       --bg-body: radial-gradient(rgba(192, 132, 252, 0.2) 1.5px, transparent 1.5px) 0 0/16px 16px, #130c24;
       --bg-sidebar: #1c1336; --bg-header: #1c1336;
@@ -50,7 +48,6 @@
       --card-border: 2px solid #9333ea; --card-left: 2px solid #9333ea;
       --font-main: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
-    /* 中国风1: 水墨丹青 (宣纸底 + SVG 远山云雾画卷 + 衬线宋体 + 朱砂印章左竖边) */
     html[data-theme="ink"] {
       --bg-body: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3Cpath d='M0 400V290c120-55 240-35 360-90s210-120 340-60 220 75 340 20 160-30 160-30v270z' fill='%2357534e' fill-opacity='.07'/%3E%3Cpath d='M0 400V330c180-40 300 10 470-45s260-85 420-25 200 40 310 10v130z' fill='%23292524' fill-opacity='.06'/%3E%3C/svg%3E") bottom center / 100% 340px no-repeat, #f4efe6;
       --bg-sidebar: #fbf8f1; --bg-header: #faf6ed;
@@ -62,7 +59,6 @@
       --card-border: 1px solid #d6cebe; --card-left: 3px solid #b91c1c;
       --font-main: "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
     }
-    /* 中国风2: 故宫朱墙 (深朱红漆面 + SVG 回纹宫格底纹 + 琉璃鎏金框) */
     html[data-theme="palace"] {
       --bg-body: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M8 8h48v48H8V8zm8 8v32h32V16H16zm8 8h16v16H24V24z' fill='none' stroke='%23f59e0b' stroke-opacity='.06' stroke-width='1.5'/%3E%3C/svg%3E") 0 0/64px 64px repeat, linear-gradient(165deg, #210c0f 0%, #140709 100%);
       --bg-sidebar: #260f12; --bg-header: #260f12;
@@ -74,7 +70,6 @@
       --card-border: 1px solid rgba(245, 158, 11, 0.38); --card-left: 3px solid #f59e0b;
       --font-main: "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif;
     }
-    /* 风景1: 极光雪山 (SVG 极光带 + 雪山剪影背景，无模糊高性能) */
     html[data-theme="aurora"] {
       --bg-body: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='au' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232dd4bf' stop-opacity='.22'/%3E%3Cstop offset='50%25' stop-color='%2338bdf8' stop-opacity='.12'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6' stop-opacity='.2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 160Q280 40 580 140T1200 90V0H0z' fill='url(%23au)'/%3E%3Cpath d='M0 420V310l190-85 150 55 210-105 180 80 220-95 250 110V420z' fill='%23041019' fill-opacity='.75'/%3E%3Cpath d='M0 420V350l260-60 210 45 270-75 240 60 220-45V420z' fill='%23020a10' fill-opacity='.85'/%3E%3C/svg%3E") bottom center / 100% 380px no-repeat, linear-gradient(180deg, #05111a 0%, #0b2230 100%);
       --bg-sidebar: #0a1b26; --bg-header: #0a1b26;
@@ -86,7 +81,6 @@
       --card-border: 1px solid var(--border); --card-left: 1px solid var(--border);
       --font-main: ui-sans-serif, system-ui, sans-serif;
     }
-    /* 风景2: 落日海湾 (SVG 晚霞太阳海浪背景 + 珊瑚橙强调) */
     html[data-theme="sunset"] {
       --bg-body: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420' preserveAspectRatio='none'%3E%3Ccircle cx='920' cy='150' r='85' fill='%23fb923c' fill-opacity='.28'/%3E%3Cpath d='M0 420V320q150-35 300 0t300 0 300 0 300 0V420z' fill='%230ea5e9' fill-opacity='.13'/%3E%3Cpath d='M0 420V355q150 25 300-10t300 0 300 10 300-10V420z' fill='%230284c7' fill-opacity='.15'/%3E%3C/svg%3E") bottom center / 100% 360px no-repeat, linear-gradient(160deg, #fff1e6 0%, #ffe4d6 45%, #e0f2fe 100%);
       --bg-sidebar: rgba(255, 252, 248, 0.96); --bg-header: rgba(255, 248, 242, 0.96);
@@ -115,7 +109,6 @@
   </style>
 </head>
 <body class="min-h-screen font-sans flex">
-  <!-- OpenWrt 风格登录与初始化鉴权层 -->
   <div id="authOverlay" class="fixed inset-0 z-[100] hidden items-center justify-center p-4" style="background:var(--bg-body);backdrop-filter:blur(10px)">
     <div class="luci-card rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
       <div class="flex items-center gap-3 border-b luci-border pb-3">
@@ -148,8 +141,6 @@
     </div>
   </div>
 
-
-  <!-- 折叠式左侧边栏 -->
   <div id="sidebarMask" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/50 z-40 hidden"></div>
   <aside id="sidebarDrawer" class="luci-sidebar w-60 flex-shrink-0 fixed inset-y-0 left-0 z-50 -translate-x-full transition-transform duration-200 flex flex-col justify-between select-none shadow-2xl">
     <div class="overflow-y-auto">
@@ -274,9 +265,7 @@
     </header>
 
     <main class="p-4 space-y-4 flex-1">
-      <!-- 1. 状态概览 -->
       <section id="tab-overview" class="tab-panel space-y-4">
-        <!-- 顶部紧凑首行：左7列(5个在线KPI) + 右5列(WAN出口与归属地) -->
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch">
           <div class="xl:col-span-7 grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             <div class="luci-card rounded-lg px-3 py-2 flex flex-col justify-between">
@@ -319,7 +308,6 @@
           </div>
         </div>
 
-        <!-- 主体两栏：左9列流量与图表 + 右3列(WAN与归属地置顶 + 接口速览 + 活跃域名) -->
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
         <div class="xl:col-span-9 space-y-4">
 
@@ -409,7 +397,6 @@
         </div>
       </section>
 
-                  <!-- 2. 终端列表 (单组数据切换：实时速率 / 区间排行 / 客户端累计总流量) -->
       <section id="tab-ips" class="tab-panel hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="inline-flex flex-wrap rounded-lg overflow-hidden border luci-border text-xs">
@@ -462,7 +449,6 @@
         </div>
       </section>
 
-      <!-- 3. 接口状态 -->
       <section id="tab-interfaces" class="tab-panel hidden space-y-4">
         <div class="luci-card rounded-lg p-4 overflow-x-auto">
           <h2 class="text-sm font-semibold mb-3" data-i18n="iface_title">全部接口状态</h2>
@@ -482,7 +468,6 @@
         </div>
       </section>
 
-      <!-- 4. 实时连接与归属地 -->
       <section id="tab-connections" class="tab-panel hidden space-y-4">
         <div class="luci-card rounded-lg p-3 flex flex-wrap gap-2.5 items-center justify-between">
           <div class="flex gap-2 flex-wrap items-center">
@@ -524,7 +509,6 @@
         </div>
       </section>
 
-            <!-- 5. DHCP / ARP / 路由表 (单组数据切换) -->
       <section id="tab-network" class="tab-panel hidden space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div class="inline-flex rounded-lg overflow-hidden border luci-border text-xs">
@@ -562,7 +546,6 @@
         <div id="panelNetWg" class="hidden luci-card rounded-lg p-4 overflow-x-auto"><table class="w-full text-xs text-left"><thead class="luci-txt2 border-b luci-border"><tr><th class="py-2" data-i18n="th_iface">接口</th><th class="py-2" data-i18n="th_wg_peer">节点 / 备注</th><th class="py-2" data-i18n="th_wg_ep">对端端点</th><th class="py-2" data-i18n="th_wg_allow">允许网段</th><th class="py-2" data-i18n="th_wg_hs">最近握手</th><th class="py-2" data-i18n="th_cum">累计收发</th></tr></thead><tbody id="wgBody" class="divide-y luci-border"></tbody></table></div>
       </section>
 
-      <!-- 6. 上网审计 -->
       <section id="tab-audit" class="tab-panel hidden space-y-4">
         <div class="luci-card rounded-lg p-4 flex flex-wrap justify-between items-center gap-3">
           <div>
@@ -586,7 +569,6 @@
         </div>
       </section>
 
-      <!-- 7. 应用排行 -->
       <section id="tab-dpi" class="tab-panel hidden space-y-4">
         <div class="luci-card rounded-lg p-4 overflow-x-auto">
           <h2 class="text-sm font-semibold mb-3"><span data-i18n="dpi_rank_title">应用历史流量明细排行</span> (<span class="range-lbl">1小时</span>)</h2>
@@ -597,7 +579,6 @@
         </div>
       </section>
 
-            <!-- 8. 限速与黑名单 (单组数据切换) -->
       <section id="tab-policy" class="tab-panel hidden space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div class="inline-flex rounded-lg overflow-hidden border luci-border text-xs">
@@ -632,7 +613,6 @@
         </div>
       </section>
 
-            <!-- 9. 企业级防火墙与 NAT 策略控制台 -->
       <section id="tab-firewall" class="tab-panel hidden space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div class="inline-flex rounded-lg overflow-hidden border luci-border text-xs">
@@ -669,7 +649,6 @@
         </div>
       </section>
 
-            <!-- 10. Torch & 网络诊断工具 (单组数据切换) -->
       <section id="tab-tools" class="tab-panel hidden space-y-4">
         <div class="inline-flex rounded-lg overflow-hidden border luci-border text-xs">
           <button onclick="switchToolsSub('torch')" id="subToolTorchBtn" class="px-3.5 py-1.5 bg-[#0099cc] text-white font-medium" data-i18n="torch_title">实时 Torch 抓包</button>
@@ -702,7 +681,6 @@
         </div>
       </section>
 
-      <!-- 11. 路由器日志 -->
       <section id="tab-logs" class="tab-panel hidden space-y-4">
         <div class="luci-card rounded-lg p-4 overflow-x-auto">
           <div class="flex justify-between items-center mb-3">
@@ -717,7 +695,6 @@
         </div>
       </section>
 
-                  <!-- 11.5 安全态势雷达 (4 子模块：实时异常 / 事件历史 / 准入资产 / 基线与联动策略) -->
       <section id="tab-security" class="tab-panel hidden space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div class="inline-flex flex-wrap rounded-lg overflow-hidden border luci-border text-xs">
@@ -808,7 +785,6 @@
         </div>
       </section>
 
-      <!-- 12. 数据库与 DPI 特征库中心 -->
       <section id="tab-dbstatus" class="tab-panel hidden space-y-4">
         <div class="luci-card rounded-lg p-5 space-y-4">
           <div class="flex flex-wrap justify-between items-center gap-2">
@@ -863,7 +839,6 @@
           </div>
         </div>
       </section>
-      <!-- 13. 系统菜单：路由器与 API 对接 (OpenWrt 风格) -->
       <section id="tab-sys-api" class="tab-panel hidden space-y-4">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-5 luci-card rounded-lg p-5 space-y-3">
@@ -928,7 +903,6 @@
         </div>
       </section>
 
-      <!-- 14. 系统菜单：管理鉴权 / 主题 / 升级 -->
       <section id="tab-sys-admin" class="tab-panel hidden space-y-4">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="luci-card rounded-lg p-5 space-y-3 text-xs">
@@ -1017,22 +991,16 @@
   </div>
 
 <script>
-// --- XSS escaping helpers ---
-// esc: escape a value interpolated into HTML text or a quoted attribute.
 function esc(v) {
   return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
-// jsq: escape a value interpolated into a single-quoted JS string inside an
-// inline handler attribute, e.g. onclick="fn('${jsq(name)}')".
 function jsq(v) {
   return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/\\/g, '\\\\').replace(/'/g, "\\'")
     .replace(/\r/g, '\\r').replace(/\n/g, '\\n');
 }
-// jsVal: sanitize an unquoted inline-handler argument to number/boolean.
 function jsVal(v) { return typeof v === 'boolean' ? v : (Number(v) || 0); }
-// safeColor: only allow hex colors in style/fill contexts.
 function safeColor(v) { return /^#[0-9a-fA-F]{3,8}$/.test(String(v ?? '')) ? String(v) : '#0099cc'; }
 const I18N = {
   zh: {
@@ -1195,7 +1163,6 @@ function fmtGeo(locZH, locEN) {
   }
   return locZH || locEN || '';
 }
-
 
 function geoFlag(txt) {
   if (!txt) return '';
@@ -1383,7 +1350,6 @@ function setAuditPageSize(sz) { auditPageSize = sz; auditPage = 1; loadAudit(); 
 function setLogsPage(p) { logsPage = Math.max(1, p); renderLogsPage(); }
 function setLogsPageSize(sz) { logsPageSize = sz; logsPage = 1; renderLogsPage(); }
 
-
 let netCache = { leases: [], arp: [], routes: [] };
 let dhcpPage = 1, arpPage = 1, routePage = 1, netPageSize = 50;
 
@@ -1436,7 +1402,6 @@ function updateOverviewPortSpeed(activeIf) {
     el.textContent = `${t('speed_lbl')}: ${activeIf.running ? t('up_lbl') : t('down_lbl')}${activeIf.mtu ? ' · MTU ' + activeIf.mtu : ''}`;
   }
 }
-
 
 let secSubTab = 'live';
 let secEventPage = 1, secEventPageSize = 50;
@@ -2236,7 +2201,7 @@ function syncIfaceSelects(ifaces) {
   ifaces.forEach(i => { ov.add(new Option(i.name, i.name)); tc.add(new Option(i.name, i.name)); });
   if (oldOv && ifaces.some(x => x.name === oldOv)) {
     ov.value = oldOv;
-    
+
   } else {
     const wan = ifaces.find(x => x.running && (x.type === 'pppoe-out' || /wan|pppoe/i.test(x.name)))
              || ifaces.find(x => x.running && !/bridge|lan|lo|wireguard/i.test(x.name))
@@ -2256,7 +2221,7 @@ function onOverviewIfaceChange() {
     const inf = lastSnap.interfaces.find(x => x.name === name);
     if (inf) updateOverviewPortSpeed(inf);
   }
-  
+
   loadOverviewChart();
 }
 function onInvertChange() {
@@ -2538,7 +2503,6 @@ async function makeStatic(id) {
   loadNetworkDetails();
 }
 
-
 async function loadCustomDPI() {
   const res = await fetch('/api/dpi/rules');
   const rows = await res.json();
@@ -2711,7 +2675,6 @@ async function runPing() {
   const res = await fetch(`/api/tools/ping?router_id=${currentRouterId}&target=${encodeURIComponent(target)}`);
   document.getElementById('pingResult').textContent = JSON.stringify(await res.json(), null, 2);
 }
-
 
 function renderUpdateStatus(st) {
   if (!st) return;
@@ -3113,7 +3076,6 @@ document.addEventListener('keydown', (e) => {
     if (inp) { inp.focus(); inp.select(); onGlobalSearchFocus(); }
   }
 });
-
 
 let authNeedsSetup = false;
 let authBooted = false;

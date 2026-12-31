@@ -1,6 +1,3 @@
-// Package alert sends webhook notifications for router offline/online and
-// new-device events. Config lives in app_settings:
-// alert_webhook_enabled ("true"/"false") and alert_webhook_url.
 package alert
 
 import (
@@ -49,8 +46,6 @@ func (n *Notifier) SaveConfig(enabled bool, url string) error {
 	return n.store.SetSetting("alert_webhook_url", strings.TrimSpace(url))
 }
 
-// Notify queues an alert if enabled; same event type is rate-limited to one
-// per cooldown window. Sending is asynchronous and never blocks the caller.
 func (n *Notifier) Notify(event, title, message string) {
 	enabled, url := n.Config()
 	if !enabled || url == "" {
@@ -70,7 +65,6 @@ func (n *Notifier) Notify(event, title, message string) {
 	}()
 }
 
-// SendTest delivers a test alert synchronously so the UI can report errors.
 func (n *Notifier) SendTest(url string) error {
 	url = strings.TrimSpace(url)
 	if url == "" {

@@ -49,7 +49,6 @@ var domainRules = []rule{
 	{"akadns", "Akamai CDN", "云与CDN", "#009bde"},
 	{"edgesuite", "Akamai CDN", "云与CDN", "#009bde"},
 	{"edgekey", "Akamai CDN", "云与CDN", "#009bde"},
-	// === TikTok 国际版 (优先于 AWS / Akamai / 字节国内规则) ===
 	{"tiktok", "TikTok", "视频娱乐", "#1c1c1e"},
 	{"tik-tokapi", "TikTok", "视频娱乐", "#1c1c1e"},
 	{"byteoversea", "TikTok", "视频娱乐", "#1c1c1e"},
@@ -63,7 +62,6 @@ var domainRules = []rule{
 	{"isnssdk", "TikTok", "视频娱乐", "#1c1c1e"},
 	{"byteintl", "TikTok", "视频娱乐", "#1c1c1e"},
 
-	// === 小说 / 听书 / 短剧平台 (优先于字节/阿里通用规则) ===
 	{"novelfm", "番茄畅听", "小说短剧", "#f97316"},
 	{"fanqienovel", "番茄小说", "小说短剧", "#f97316"},
 	{"fanqiequ", "番茄小说", "小说短剧", "#f97316"},
@@ -95,7 +93,6 @@ var domainRules = []rule{
 	{"sfacg", "SF轻小说", "小说短剧", "#f43f5e"},
 	{"dejian", "得间小说", "小说短剧", "#10b981"},
 
-	// === 网络测速 (Speedtest) ===
 	{"speedtest", "Speedtest", "网络测速", "#00bcd4"},
 	{"ooklaserver", "Speedtest", "网络测速", "#00bcd4"},
 	{"ookla", "Speedtest", "网络测速", "#00bcd4"},
@@ -108,7 +105,6 @@ var domainRules = []rule{
 	{"speed.189", "Speedtest", "网络测速", "#00bcd4"},
 	{"speed.10086", "Speedtest", "网络测速", "#00bcd4"},
 
-	// === 公共 DNS / DoH ===
 	{"alidns", "阿里云 DNS", "基础网络", "#ff6a00"},
 	{"doh.pub", "腾讯云 DNS", "基础网络", "#0052d9"},
 	{"dnspod", "腾讯云 DNS", "基础网络", "#0052d9"},
@@ -120,7 +116,6 @@ var domainRules = []rule{
 	{"qianxin", "奇安信", "安全与运维", "#dc2626"},
 	{"sangfor", "深信服", "安全与运维", "#2563eb"},
 
-	// === AI 大模型 ===
 	{"deepseek", "DeepSeek", "AI大模型", "#4d6bfe"},
 	{"moonshot.cn", "Kimi", "AI大模型", "#1e293b"},
 	{"kimi.ai", "Kimi", "AI大模型", "#1e293b"},
@@ -144,7 +139,6 @@ var domainRules = []rule{
 	{"cursor.com", "Cursor", "AI大模型", "#1e293b"},
 	{"githubcopilot", "GitHub", "AI大模型", "#24292f"},
 
-	// === 办公协同 / 企业 / 开发 ===
 	{"feishu", "飞书", "办公协同", "#00d6b9"},
 	{"larksuite", "飞书", "办公协同", "#00d6b9"},
 	{"dingtalk", "钉钉", "办公协同", "#0089ff"},
@@ -197,7 +191,6 @@ var domainRules = []rule{
 	{"goproxy", "GoProxy", "办公协同", "#00add8"},
 	{"vercel", "Vercel", "办公协同", "#111111"},
 
-	// === 网盘与下载 ===
 	{"pan.baidu", "百度网盘", "网盘传输", "#06a7ff"},
 	{"baidupcs", "百度网盘", "网盘传输", "#06a7ff"},
 	{"aliyundrive", "阿里云盘", "网盘传输", "#6366f1"},
@@ -216,7 +209,6 @@ var domainRules = []rule{
 	{"xunlei", "迅雷", "网盘传输", "#0099ff"},
 	{"sandai.net", "迅雷", "网盘传输", "#0099ff"},
 
-	// === 视频直播、音乐与阅读 ===
 	{"bilivideo", "哔哩哔哩", "视频娱乐", "#fb7299"},
 	{"bilibili", "哔哩哔哩", "视频娱乐", "#fb7299"},
 	{"b23.tv", "哔哩哔哩", "视频娱乐", "#fb7299"},
@@ -276,7 +268,6 @@ var domainRules = []rule{
 	{"spotify", "Spotify", "视频娱乐", "#1db954"},
 	{"disneyplus", "Disney+", "视频娱乐", "#113ccf"},
 
-	// === 社交通讯与新闻资讯 ===
 	{"tenpay", "微信", "社交通讯", "#07c160"},
 	{"weixin", "微信", "社交通讯", "#07c160"},
 	{"wechat", "微信", "社交通讯", "#07c160"},
@@ -326,7 +317,6 @@ var domainRules = []rule{
 	{"instagram", "Instagram", "社交通讯", "#e4405f"},
 	{"reddit", "Reddit", "社交通讯", "#ff4500"},
 
-	// === 购物电商、生活出行、快递、房产招聘 ===
 	{"goofish", "闲鱼", "购物电商", "#ffe60f"},
 	{"2.taobao", "闲鱼", "购物电商", "#ffe60f"},
 	{"taobao", "淘宝", "购物电商", "#ff5000"},
@@ -384,7 +374,6 @@ var domainRules = []rule{
 	{"58.com", "58同城", "出行生活", "#f97316"},
 	{"zhipin", "BOSS直聘", "出行生活", "#00bebd"},
 
-	// === 金融银行政务 ===
 	{"alipay", "支付宝", "金融支付", "#1677ff"},
 	{"alipayobjects", "支付宝", "金融支付", "#1677ff"},
 	{"icbc", "工商银行", "金融支付", "#c8161d"},
@@ -412,7 +401,6 @@ var domainRules = []rule{
 	{"chsi.com", "学信网", "金融支付", "#0ea5e9"},
 	{"gjzwfw", "国家政务", "金融支付", "#dc2626"},
 
-	// === 智能家居 / IoT / NAS ===
 	{"ys7.com", "萤石云", "智能家居", "#2563eb"},
 	{"ezviz", "萤石云", "智能家居", "#2563eb"},
 	{"hik-connect", "海康互联", "智能家居", "#dc2626"},
@@ -441,7 +429,6 @@ var domainRules = []rule{
 	{"zspace", "极空间", "智能家居", "#1e293b"},
 	{"sctel.com.cn", "天翼网关", "智能家居", "#0066cc"},
 
-	// === 游戏娱乐 ===
 	{"ds.163.com", "网易大神", "游戏娱乐", "#1e293b"},
 	{"nie.netease", "网易游戏", "游戏娱乐", "#d43c33"},
 	{"netease", "网易大神", "游戏娱乐", "#d43c33"},
@@ -469,7 +456,6 @@ var domainRules = []rule{
 	{"playstation", "PlayStation", "游戏娱乐", "#0070d1"},
 	{"xbox", "Xbox", "游戏娱乐", "#107c10"},
 
-	// === 云服务与 CDN ===
 	{"itunes.apple", "AppStore", "云与CDN", "#0d84ff"},
 	{"apps.apple", "AppStore", "云与CDN", "#0d84ff"},
 	{"mzstatic", "AppStore", "云与CDN", "#0d84ff"},

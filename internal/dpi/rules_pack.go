@@ -10,7 +10,6 @@ var suffixRules = make(map[string]AppInfo)
 
 func init() {
 	packs := []suffixSpec{
-		// === TikTok 补充域名 ===
 		{"tiktokcdn-us.com", "TikTok", "视频娱乐", "#1c1c1e"},
 		{"tiktokcdn-eu.com", "TikTok", "视频娱乐", "#1c1c1e"},
 		{"tiktokv.us", "TikTok", "视频娱乐", "#1c1c1e"},
@@ -29,7 +28,6 @@ func init() {
 		{"isnssdk.com", "TikTok", "视频娱乐", "#1c1c1e"},
 		{"byteintlapi.com", "TikTok", "视频娱乐", "#1c1c1e"},
 
-		// === 小说与短剧平台 ===
 		{"fanqienovel.com", "番茄小说", "小说短剧", "#f97316"},
 		{"changdunovel.com", "番茄小说", "小说短剧", "#f97316"},
 		{"fqnovel.com", "番茄小说", "小说短剧", "#f97316"},
@@ -58,7 +56,6 @@ func init() {
 		{"ciweimao.com", "刺猬猫", "小说短剧", "#ec4899"},
 		{"sfacg.com", "SF轻小说", "小说短剧", "#f43f5e"},
 
-		// === Google / YouTube / Android ===
 		{"gvt1.com", "Google", "云与CDN", "#4285f4"},
 		{"gvt2.com", "Google", "云与CDN", "#4285f4"},
 		{"gvt3.com", "Google", "云与CDN", "#4285f4"},
@@ -79,7 +76,6 @@ func init() {
 		{"golang.org", "Go", "办公协同", "#00add8"},
 		{"go.dev", "Go", "办公协同", "#00add8"},
 
-		// === Apple / iCloud / AppStore ===
 		{"aaplimg.com", "Apple", "云与CDN", "#555555"},
 		{"cdn-apple.com", "Apple", "云与CDN", "#555555"},
 		{"apple-dns.net", "Apple", "云与CDN", "#555555"},
@@ -90,7 +86,6 @@ func init() {
 		{"itunes.apple.com", "AppStore", "云与CDN", "#0d84ff"},
 		{"apps.apple.com", "AppStore", "云与CDN", "#0d84ff"},
 
-		// === Huawei / HarmonyOS ===
 		{"dbankcloud.cn", "华为云", "云与CDN", "#cf0a2c"},
 		{"dbankcloud.com", "华为云", "云与CDN", "#cf0a2c"},
 		{"hicloud.com", "华为云", "云与CDN", "#cf0a2c"},
@@ -99,7 +94,6 @@ func init() {
 		{"vmall.com", "华为商城", "购物电商", "#cf0a2c"},
 		{"harmonyos.com", "华为", "智能家居", "#cf0a2c"},
 
-		// === BitTorrent / Trackers ===
 		{"demonii.com", "BitTorrent/P2P", "VPN与P2P", "#ec4899"},
 		{"opentrackr.org", "BitTorrent/P2P", "VPN与P2P", "#ec4899"},
 		{"openbittorrent.com", "BitTorrent/P2P", "VPN与P2P", "#ec4899"},
@@ -107,7 +101,6 @@ func init() {
 		{"nyaa.si", "BitTorrent/P2P", "VPN与P2P", "#ec4899"},
 		{"qbittorrent.org", "BitTorrent/P2P", "VPN与P2P", "#ec4899"},
 
-		// === Cloud & CDN (Domestic & Global) ===
 		{"ksyuncdn.com", "金山云", "云与CDN", "#2563eb"},
 		{"ksyun.com", "金山云", "云与CDN", "#2563eb"},
 		{"ks-cdn.com", "金山云", "云与CDN", "#2563eb"},
@@ -160,7 +153,6 @@ func init() {
 		{"heroku.com", "Heroku", "云与CDN", "#430098"},
 		{"supabase.co", "Supabase", "云与CDN", "#3ecf8e"},
 
-		// === AI 大模型与开发者服务 ===
 		{"openai.com", "OpenAI", "AI大模型", "#10a37f"},
 		{"chatgpt.com", "OpenAI", "AI大模型", "#10a37f"},
 		{"oaistatic.com", "OpenAI", "AI大模型", "#10a37f"},
@@ -201,7 +193,6 @@ func init() {
 		{"minimax.io", "MiniMax", "AI大模型", "#ec4899"},
 		{"minimaxi.com", "MiniMax", "AI大模型", "#ec4899"},
 
-		// === DevOps / Code / Tools ===
 		{"github.com", "GitHub", "办公协同", "#24292f"},
 		{"githubusercontent.com", "GitHub", "办公协同", "#24292f"},
 		{"githubassets.com", "GitHub", "办公协同", "#24292f"},
@@ -234,7 +225,6 @@ func init() {
 		{"datadoghq.com", "Datadog", "安全与运维", "#632ca6"},
 		{"grafana.com", "Grafana", "安全与运维", "#f46800"},
 
-		// === Social / Video / Streaming ===
 		{"tiktok.com", "TikTok", "视频娱乐", "#1c1c1e"},
 		{"tiktokv.com", "TikTok", "视频娱乐", "#1c1c1e"},
 		{"tiktokcdn.com", "TikTok", "视频娱乐", "#1c1c1e"},
@@ -280,7 +270,6 @@ func init() {
 		{"xiaohongshu.com", "小红书", "视频娱乐", "#ff2442"},
 		{"xhscdn.com", "小红书", "视频娱乐", "#ff2442"},
 
-		// === Gaming ===
 		{"steampowered.com", "Steam", "游戏娱乐", "#1b2838"},
 		{"steamstatic.com", "Steam", "游戏娱乐", "#1b2838"},
 		{"steamcontent.com", "Steam", "游戏娱乐", "#1b2838"},
@@ -307,7 +296,6 @@ func init() {
 		{"minecraft.net", "Minecraft", "游戏娱乐", "#3c8527"},
 		{"mojang.com", "Minecraft", "游戏娱乐", "#3c8527"},
 
-		// === 车联网 / 新能源汽车 ===
 		{"tesla.com", "Tesla", "出行生活", "#cc0000"},
 		{"teslamotors.com", "Tesla", "出行生活", "#cc0000"},
 		{"nio.com", "蔚来汽车", "出行生活", "#00bebe"},
@@ -317,7 +305,6 @@ func init() {
 		{"zeekrlife.com", "极氪", "出行生活", "#1e293b"},
 		{"xiaomi-ev.com", "小米汽车", "出行生活", "#ff6700"},
 
-		// === Smart Home / NAS / IoT / Remote ===
 		{"aqara.com", "Aqara绿米", "智能家居", "#2563eb"},
 		{"tuya.com", "涂鸦智能", "智能家居", "#ff4800"},
 		{"tuyacn.com", "涂鸦智能", "智能家居", "#ff4800"},
@@ -340,7 +327,6 @@ func init() {
 		{"teamviewer.com", "TeamViewer", "办公协同", "#00458f"},
 		{"oray.com", "向日葵远程", "办公协同", "#e11d48"},
 
-		// === Productivity / Design / SaaS ===
 		{"microsoft.com", "Microsoft", "办公协同", "#00a4ef"},
 		{"live.com", "Microsoft", "办公协同", "#00a4ef"},
 		{"office.com", "Microsoft", "办公协同", "#d83b01"},
@@ -360,7 +346,6 @@ func init() {
 		{"wps.cn", "WPS", "办公协同", "#ea3323"},
 		{"wps.com", "WPS", "办公协同", "#ea3323"},
 
-		// === E-Commerce / Shopping ===
 		{"taobao.com", "淘宝", "购物电商", "#ff5000"},
 		{"tmall.com", "天猫", "购物电商", "#ff0036"},
 		{"jd.com", "京东", "购物电商", "#e1251b"},

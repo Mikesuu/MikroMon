@@ -880,7 +880,6 @@ type BaselineCheck struct {
 func RunBaselineAudit(c *routeros.Client) ([]BaselineCheck, error) {
 	var checks []BaselineCheck
 
-	// 1. Check /ip/service/print
 	if r, err := c.Run("/ip/service/print"); err == nil {
 		var insecure []string
 		var unrestricted []string
@@ -923,7 +922,6 @@ func RunBaselineAudit(c *routeros.Client) ([]BaselineCheck, error) {
 		}
 	}
 
-	// 2. Check /ip/dns/print (DNS Open Resolver risk)
 	if r, err := c.Run("/ip/dns/print"); err == nil && len(r.Re) > 0 {
 		allowRem := r.Re[0].Map["allow-remote-requests"] == "true"
 		if allowRem {
@@ -940,7 +938,6 @@ func RunBaselineAudit(c *routeros.Client) ([]BaselineCheck, error) {
 		}
 	}
 
-	// 3. Check /ip/firewall/filter/print (Drop rules & mikromon_blocked enforcement)
 	if r, err := c.Run("/ip/firewall/filter/print"); err == nil {
 		hasDrop := false
 		hasBlocklistRule := false
